@@ -1,36 +1,56 @@
 ---
 name: gpu-inference-optimization
-description: "Optimize NVIDIA GPU inference latency, throughput, concurrency or resource use from actual execution evidence. Backend-neutral; jointly consider scheduling, operators and hardware costs."
+description: Diagnose and optimize GPU inference latency, throughput, concurrency, power and utilization from execution evidence. Applies to individual operators, model runtimes and serving pipelines across backends.
 ---
 
 # GPU inference optimization
 
-Optimize the agreed user outcome, not a preferred framework or a utilization proxy. Start from the actual deployment; no engine, export format or backend is a prerequisite.
+Maximize useful work under the user's performance, hardware and correctness constraints. Track hardware activity, execution efficiency and application results separately.
 
-## Establish the objective and baseline
+## 1. Establish the baseline
 
-Recover the project whiteboard, effective entrypoint, loaded assets, precision, preprocessing and runtime configuration before experimenting. Keep the semantic reference, original performance and current best distinct. Use the task's quality criteria; do not silently relax semantics or numerical requirements.
+Recover prior findings and verify what actually runs. Keep the semantic reference, original performance and current best configuration distinct. Fix the workload, measurement window, success criteria and resource budget. Preserve functional behavior, numerical requirements and causal dependencies.
 
-Freeze representative input distributions, timing boundaries, SLOs, client behavior and experiment/resource budgets. For concurrency, distinguish clients, in-flight requests, arrival rate, execution batch and goodput. Measure capacity under the chosen closed- or open-loop protocol; do not alter request pacing, chunking or failure accounting to increase the reported capacity. First-output latency and within-request continuity are separate constraints.
+Check the matching hardware profile under `../gpu_parameters/` when available. See `references/framework-baseline.md` for execution path checks.
 
-Read relevant available [GPU profiles](../gpu_parameters/README.md) for hardware assumptions; measure consequential unknowns rather than treating a source profile as target evidence. See [Execution baseline](references/framework-baseline.md) when the actual route or implementation is uncertain.
+## 2. Start from the symptom
 
-## Evidence-driven loop
+| Observation | First question |
+|---|---|
+| Low GPU utilization | Was useful work ready during the gaps? |
+| High utilization, low power | How often could active cores issue instructions? |
+| High power, low throughput | How much execution produced usable output? |
+| Small batches | How many compatible requests were ready at dispatch? |
+| High latency | Which dependency delayed the result the user needed? |
+| Long tails | Where do slow requests first diverge from typical ones? |
+| Uneven device load | Which device or transfer holds back its peers? |
+| Poor concurrency scaling | Which shared resource saturates first? |
+| Faster component, unchanged result | Was the saving hidden by overlap, rare or offset by a new wait? |
 
-1. Profile the exposed application cost. Separate queueing, input preparation, CPU submission/locks, GPU queueing, execution and delivery. CPU wait is not automatically GPU idle; overlapping intervals cannot be added independently.
-2. Form a falsifiable mechanism and choose the smallest useful probe. Use actual batch/length distributions and stage service curves to jointly consider scheduling and operators. See [Optimization strategies](references/optimization-strategies.md).
-3. Make a focused, reversible change; verify the intended route and all output/state updates execute. A backend change is a candidate, not a required first step.
-4. Compare matched, unprofiled application results against the current best. Check quality, completion, tails, streaming continuity, memory and fairness as relevant. Compound gains are valid, but do not attribute them to one factor without a control. See [Measurement](references/measurement-and-profiling.md).
-5. Retain reproducible improvements and update the remaining bottleneck. A negative probe resolves only the mechanism and conditions actually tested.
+Use `references/measurement-and-profiling.md` to test the explanation against actual requests.
 
-Higher power or GPU-Util may suggest more work coverage, but neither proves increased goodput or spare capacity. Do not add dummy work or waiting. Apply energy or memory constraints when they are part of the agreed objective.
+## 3. Estimate recoverable cost
 
-## Budget, record and finish
+Trace input availability, eligibility, preparation, submission, device execution, completion and consumption. Identify the consumer, the time it needs the result and what changed since the last invocation.
 
-Allocate effort by exposed E2E cost, SLO sensitivity, uncertainty and remaining budget. Small local changes may matter near a capacity boundary; a large kernel speedup may be hidden by dependencies. Avoid fixed gain thresholds that substitute for this assessment.
+For each wait, identify what ends it, which resources it holds and what could proceed independently. Count overlapping time once. Estimate required arithmetic, bytes moved and available parallelism. Rank changes by their likely effect on the agreed metric.
 
-Prefer component checks and small representative screening runs; confirm finalists independently with enough steady-state samples for the claimed statistic. Avoid repeated full-corpus tests, blanket backend sweeps or high-effort builds without a discriminating question. Preserve failures and consumed attempts.
+## 4. Choose a direction
 
-Keep a concise whiteboard: objective/protocol, baseline/reference, current best and reproduction command, mechanism evidence, budget used and unresolved work. Archive detailed traces/history. Finish with validated artifacts, original-versus-best application metrics, tradeoffs, portability limits and rollback instructions. Honor stop conditions; incomplete evidence or a completed experiment is not a successful optimization. Deployment requires the task's authorization.
+Use `references/optimization-strategies.md` to compare options. Read the relevant guide.
 
-The [flowchart](FLOWCHART.svg) summarizes the loop.
+- Eliminate repeated computation and transfers with `references/computation-and-data-reuse.md`.
+- Remove unnecessary waits and increase useful parallelism with `references/runtime-and-concurrency.md`.
+- Improve the remaining device work with `references/gpu-execution-and-operators.md`.
+
+Reuse proven implementations when their assumptions hold. Evaluate scheduling and operators together at the shapes the workload produces.
+
+## 5. Test and verify
+
+Predict a measurable change and run the smallest experiment that can distinguish competing explanations. Verify that the new path ran and produced the required outputs and state transitions. Compare matched, unprofiled runs against the current best. Check completions, tail latency, quality and resource use together.
+
+## 6. Reassess
+
+Keep reproducible improvements and a rollback path. When results diverge from the prediction, check coverage, overhead and the next bottleneck. Record the decision and remaining uncertainty. Follow the agreed budget and deployment instructions.
+
+See `references/experimental-methodology.md` for experiment design and `FLOWCHART.svg` for the decision loop.

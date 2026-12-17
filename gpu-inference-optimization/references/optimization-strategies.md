@@ -1,29 +1,34 @@
-# Choose a remedy from execution evidence
+# Choose a remedy from evidence
 
-Read when selecting a probe or implementation change.
+Pick the change most likely to improve the user's metric within budget. Estimate the exposed cost, how often it occurs, and what replaces it. For throughput, include work on the saturated resource even when other stages hide its latency.
 
-## Diagnose before choosing a tool
+## Locate the limit
 
-| Exposed cost | Candidate investigation |
-|---|---|
-| Ready work blocked by CPU submission, locks or synchronization | Concurrent preparation, shorter critical sections, independent execution contexts, fewer host/device round trips |
-| Long preparation/prefill interferes with ongoing generation | Logical P/D isolation, bounded/chunked prefill, deadline-aware admission and scheduling |
-| Batch waiting, barriers or long/short interference | Bounded coalescing, completed-subset progress, length grouping and long-request isolation |
-| Repeated small operations or launch overhead | Fusion, capture/replay, batched state updates |
-| Inefficient compute or excessive traffic | Algorithms, precision when authorized, layout, reuse, decomposition, attention/KV strategy |
+| Finding | Discriminating check | Candidate change |
+|---|---|---|
+| Idle device, no eligible work | Follow the next input through its prerequisites | Prepare independent inputs earlier or report a workload limit |
+| Idle device, work ready | Find the oldest ready item and the resource it waits for | Shorten submission, isolate control work or release a held resource |
+| Busy device, little useful output | Compare issued work with accepted output and bytes per result | Consolidate compatible work, reuse state or prune invalidated operations |
+| Large prompts delay streaming | Check whether a long visit crosses a real delivery deadline | Bound prompt work per visit or separate prefill and decode scheduling |
+| More workers raise power but reduce completions | Compare per-stage progress, memory traffic and downstream queues | Redistribute work or limit competing execution |
+| Faster component, unchanged tail | Check affected requests, overlap and the next limiting dependency | Retain the component evidence and retarget the exposed cost |
 
-These are hypotheses, not a required order or a default architecture. Trace effects on retained outputs before removing work; preserve neighborhoods, masks, sampling, state ownership and lifetimes.
+## Diagnose small batches
 
-## Couple scheduling and operators
+Compare these quantities at the same dispatch boundary.
 
-Measure stage cost and resources over the batch/length shapes actually produced by the scheduler. Use this service curve to choose batching waits, admission, chunking and kernel strategies. Operator gains can change the best schedule, and schedule changes can invalidate an operator microbenchmark.
+1. Connected clients and outstanding requests.
+2. Requests eligible now, then those compatible with the selected operation.
+3. Admitted state, free execution slots and the scheduler's work budget.
+4. Selected users, actual tokens or positions, physical graph shape and padding.
+5. Accepted output, verified proposals and retired work.
 
-Distinguish resident slots, execution batch limits, admitted requests and clients. Logical P/D does not require a particular process/GPU count. Shared read-only weights do not permit unsafe sharing of mutable state, execution contexts or workspaces.
+A 16-position graph can serve five users with nine real queries and seven padding positions. If four queries are speculative and three are accepted, eight positions advance the users. The graph width, request count and useful progress answer different questions.
 
-## Investigate useful overlap
+When ready work exceeds admission capacity, inspect lease duration and memory headroom. When admitted work exceeds selected work, inspect compatibility, priority, fairness and batch limits. When all eligible users are selected, check earlier dependencies and how much useful work each could safely contribute. A deeper prompt can displace a deadline-sensitive decode.
 
-Find independent ready work across branches, stages or requests. More workers may isolate CPU bottlenecks but duplicate weights and traffic; more streams may share weights but still serialize at host submission or workspace locks. MPS does not automatically share weights. Compare controlled execution shapes for attribution, then tune each scheme fairly for its achievable capacity.
+## Compare the available choices
 
-Check actual dependencies, CTA count, resident resources, register/shared-memory demand, bandwidth and cache working set. Low power or Tensor activity alone does not show free capacity. Stream overlap does not prove same-SM residency; different instruction types do not establish independence.
+Measure cost per step and per useful unit over observed shapes. Include preparation, device work, retirement and memory. Inspect how often each shape occurs and whether larger batches could form within the latency budget. Tune execution buckets and scheduling together.
 
-Compare overlap, locality and launch savings against copies, synchronization, memory growth, lost specialized-kernel performance and contention. A smaller grouped batch may help one GPU's L2 but hurt another. Use [complete-work measurements](measurement-and-profiling.md#verify-complete-concurrent-work); never infer the cause solely from a faster or slower concurrent run.
+Use established runtime designs as sources of mechanisms. For example, investigate persistent batch state in vLLM when metadata reconstruction dominates, or overlap scheduling in SGLang when submission trails execution. Check the installed implementation and its ownership assumptions before adoption.

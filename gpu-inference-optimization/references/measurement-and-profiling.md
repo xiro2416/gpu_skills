@@ -1,41 +1,32 @@
-# Measurement, correctness and attribution
+# Measure the critical path
 
-Read when comparing candidates, locating costs or deciding what an experiment establishes.
+## Follow the same work
 
-## Match the task and the comparator
+Select actual requests near the median and tail, plus an expired or incomplete request when present. Match input size, cache state and phase where possible. Join events by request, attempt or revision, batch and device. Align clocks before subtracting timestamps across processes or devices.
 
-Record the workload, representative inputs, backend/precision, shapes, batch/concurrency, timing boundary, artifact and reproduction command. Keep the fixed semantic reference, original performance and current best separate. Determine correctness criteria before judging results: preserve required operations, dependencies, masks, state ownership, sampling, termination and streaming behavior; apply numerical/statistical tests or report-only audits as the task requires. Do not silently change the precision recipe or acceptance criteria to retain a gain.
+| Interval | Evidence to inspect |
+|---|---|
+| Input available to eligible | Missing context, source freshness, prerequisites, generation or playback rules |
+| Eligible to submitted | Preparation, queue age, capacity, locks, dispatch and transport |
+| Submitted to device start | Stream dependencies, earlier kernels and transfers |
+| Device start to finish | Kernels, copies, synchronization and overlap |
+| Finished to consumed | Completion detection, callback scheduling, handoff and output delivery |
 
-Measure matched, unprofiled application E2E using the agreed statistic. Account consistently for compilation, warmup, capture, caches, transfers and delivery. Control drift with adjacent comparisons or alternating order when useful; add samples or statistical analysis only to resolve uncertainty. Confirm the selected artifact after any final rebuild, including relevant memory and tail behavior.
+Find the first divergence on the path to the required result. Report missing timestamps as unknown. Independent stage percentiles cannot reconstruct a request. For a throughput problem, inspect time at the saturated resource alongside request latency.
 
-## Separate scheme gains from causal claims
+**Example.** A worker finishes at 15 ms and the consumer resumes at 145 ms. The 130 ms gap warrants checking the completion queue and control thread. If another required input arrives at 120 ms, eliminating that gap alone can advance the join by at most 25 ms under the observed schedule.
 
-Before attributing a gain to batch size, scheduling or another factor, inspect consequential differences in execution partitions, fusion/custom coverage, fallback, intermediates and total work. Repair omissions of applicable established optimizations when needed for the comparison. Equivalent coverage does not require identical kernel algorithms or kernel traces.
+## Account for time and outcomes
 
-A compound candidate may be retained on sound E2E evidence. Describe that as a scheme gain until other important differences are controlled. Add a focused control when attributing the cause would affect a decision; do not demand every possible ablation. Explain deliberate work elimination and investigate unexplained route or work-count changes.
+- Merge overlapping device intervals per device before measuring busy time. Intersect idle intervals with eligible work. A host wait may include useful device execution.
+- For closed-loop tests, keep arrival spread, client pacing, playback or consumption, timeout rules and measurement endpoints fixed. Report offered work, completions meeting the objective and per-client progress. For open-loop tests, also track backlog growth.
+- Separate intentional silence, cancellation, rejection, deadline expiry and work still in flight. Give the latency denominator and timeout counts together. For streams, measure first usable output, interruptions, gaps and final consumption separately.
+- Keep ramp and drain in the agreed score. Show cold, steady and tail intervals separately for diagnosis. If the final 5 s of a 60 s test average 10% activity, holding that interval fixed limits the full time-weighted average to 92.5% even at 100% earlier.
 
-## Interpret profiling within its limits
+## Choose the observation
 
-Use application/runtime traces to locate costs and dependencies, runtime/kernel inspection to identify actual execution, and kernel profiling for a specific residual question. Diagnostic timing includes instrumentation/capture effects and is not production E2E. Follow completion dependencies: a consumer's wait can include producer execution; overlapping spans and waits cannot be added as independent costs.
+Start with application events. Use a system timeline such as Nsight Systems for GPU gaps, host scheduling and stream dependencies. Use device sampling or targeted Nsight Compute replay for a specific execution question. Validate timestamp coverage, dropped records, clock drift and boundary crossings. Keep intrusive profiler timings separate from normal scores.
 
-For decisive counters, record the exact metric, scope, window and normalization. Pipeline-active percentages, achieved throughput, occupancy and warp-stall fractions describe different quantities; their difference does not measure free SM capacity. Treat unavailable metrics as unknown. Check support for the actual SKU and tool version: CUDA activity tracing and GPU performance-counter support are distinct. See [NVIDIA SKU support](https://developer.nvidia.com/err_nvgpu/) and the [Nsight Compute profiling guide](https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html).
+For power, prefer board energy change divided by elapsed time or a time-weighted sample average. Report per-device values over the same window, sum board watts and state how utilization is averaged. Compare full-window and busy-period results. Check clocks, limits, throttling and other processes. Avoid assigning a coarse power sample to a short kernel.
 
-Attach important conclusions to an observation or controlled probe. Distinguish observed behavior, a plausible explanation and established causality. A slower concurrent run alone does not identify cache competition. If a tool is unavailable, seek another observation that answers the question; inadequate coverage remains uncertainty.
-
-## Verify complete concurrent work
-
-For asynchronous, graph or persistent probes, verify the actual capture/execution streams, legal fork/join, complete timing boundary and all required output/state updates. Sentinel outputs or work counters can expose stale results and omitted branches. Consider whether the profiler serializes the execution being studied.
-
-Compare against the current best legal serial path with the same total work. Also measure each component under the proposed resource limits, then the combined run including synchronization, buffering and movement. Savings versus a deliberately constrained, slower serial variant are not the net gain over the current best. Confirm production dependencies permit the measured overlap before integrating it for E2E validation.
-
-A negative result is informative only if the intervention executed and the probe could detect its prediction. Revisit attribution when retained changes alter the execution structure; a failed variant does not exclude every implementation of its mechanism.
-
-## Service capacity
-
-Freeze input distributions, client pacing, startup/steady-state boundaries, caching, request parameters and the chosen SLO statistic. Distinguish client count, in-flight work, arrival rate and execution batch. Include failed, rejected, cancelled and timed-out work in accounting; success-only latency is insufficient. Record per-client progress and tails to expose starvation.
-
-Use the production first-output and within-request continuity definitions. New requests restart their first-output clock; cross-request playback continuity is a separate business constraint. Empty headers, output truncation or oversized buffering do not establish a latency gain.
-
-Inspect actual batch/length distributions before comparing scheduling schemes. Reset or explicitly carry controller/cache state across load levels; do not accidentally inherit a previous level's congestion. Separate cold start, first-use preparation, steady state and post-idle behavior. Confirm sample sufficiency for the claimed tail statistic without blindly repeating full tests.
-
-GPU-Util, kernel coverage, bandwidth, power and goodput describe different quantities. Additional workers can reduce gaps while increasing weight traffic; measure which effect dominates. Report valid throughput and SLO-qualified capacity, not watts as a substitute.
+Verify actual counter support, scope and normalization. Record unavailable metrics and use another observation where possible. See `gpu-execution-and-operators.md` for interpreting active periods.

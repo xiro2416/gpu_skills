@@ -1,40 +1,91 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1420" viewBox="0 0 1280 1420" role="img" aria-labelledby="title desc">
-<title id="title">GPU 推理优化｜框架无关</title>
-<desc id="desc">冻结目标与实际基线；定位完整链路的暴露成本；形成假设，选择最小探针；实施可回退候选；筛选并独立确认端到端收益；保留结果并交付</desc>
-<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10" fill="#527daf"/></marker></defs>
-<style>text{font-family:sans-serif;fill:#193b60}.title{font-size:32px;font-weight:700}.heading{font-size:25px;font-weight:700}.body{font-size:21px}.link{font-size:20px;fill:#315fa1}</style>
-<text x="60" y="65" class="title">GPU 推理优化｜框架无关</text>
-<rect x="60" y="115" width="1160" height="155" rx="14" fill="#eef4fb" stroke="#527daf"/>
-<text x="90" y="155" class="heading">1. 冻结目标与实际基线</text>
-<text x="90" y="198" class="body">确认实际入口、资产、精度、负载、SLO与预算。</text>
-<text x="90" y="235" class="body">保留语义参考、原始表现和当前最佳，不强制更换后端。</text>
-<path d="M640,270 L640,303" stroke="#527daf" stroke-width="3" marker-end="url(#arrow)"/>
-<rect x="60" y="310" width="1160" height="155" rx="14" fill="#eef4fb" stroke="#527daf"/>
-<text x="90" y="350" class="heading">2. 定位完整链路的暴露成本</text>
-<text x="90" y="393" class="body">区分排队、准备、CPU提交、GPU排队、执行与交付。</text>
-<text x="90" y="430" class="body">结合实际batch／长度分布；功耗和GPU-Util只是辅助证据。</text>
-<path d="M640,465 L640,498" stroke="#527daf" stroke-width="3" marker-end="url(#arrow)"/>
-<rect x="60" y="505" width="1160" height="155" rx="14" fill="#eef4fb" stroke="#527daf"/>
-<text x="90" y="545" class="heading">3. 形成假设，选择最小探针</text>
-<text x="90" y="588" class="body">按执行依赖与服务曲线，联合考虑调度和算子。</text>
-<text x="90" y="625" class="body">P/D、worker、stream、融合、量化均为候选，不预设最优。</text>
-<path d="M640,660 L640,693" stroke="#527daf" stroke-width="3" marker-end="url(#arrow)"/>
-<rect x="60" y="700" width="1160" height="155" rx="14" fill="#eef4fb" stroke="#527daf"/>
-<text x="90" y="740" class="heading">4. 实施可回退候选</text>
-<text x="90" y="783" class="body">确认实际路径、全部输出和状态更新正确执行。</text>
-<text x="90" y="820" class="body">记录组合改动；不无依据归因，不改变测试口径。</text>
-<path d="M640,855 L640,888" stroke="#527daf" stroke-width="3" marker-end="url(#arrow)"/>
-<rect x="60" y="895" width="1160" height="155" rx="14" fill="#eef4fb" stroke="#527daf"/>
-<text x="90" y="935" class="heading">5. 筛选并独立确认端到端收益</text>
-<text x="90" y="978" class="body">同负载、同SLO、无重型profile；核对质量、尾延迟和goodput。</text>
-<text x="90" y="1015" class="body">失败或不确定：在预算内返回假设与探针；保留失败记录。</text>
-<path d="M640,1050 L640,1083" stroke="#527daf" stroke-width="3" marker-end="url(#arrow)"/>
-<rect x="60" y="1090" width="1160" height="155" rx="14" fill="#eef4fb" stroke="#527daf"/>
-<text x="90" y="1130" class="heading">6. 保留结果并交付</text>
-<text x="90" y="1173" class="body">交付复现命令、资源成本、证据、适用边界和回退方法。</text>
-<text x="90" y="1210" class="body">实验完成不等于目标达成；部署遵循任务授权。</text>
-<a href="SKILL.md"><text x="60" y="1370" class="link">Skill正文</text></a>
-<a href="references/framework-baseline.md"><text x="350" y="1370" class="link">执行基线</text></a>
-<a href="references/measurement-and-profiling.md"><text x="640" y="1370" class="link">测量与归因</text></a>
-<a href="references/optimization-strategies.md"><text x="930" y="1370" class="link">优化策略</text></a>
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="1190" viewBox="0 0 1160 1190" role="img" aria-labelledby="title desc" lang="en">
+  <title id="title">GPU inference optimization</title>
+  <desc id="desc">Establish the baseline. Start with device gaps, low useful throughput or slow responses. Estimate recoverable cost, select a change and verify its effect. Record the result and return to the observed symptoms when another bottleneck remains.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#537284"/>
+    </marker>
+    <style>
+      text {font-family:"DejaVu Sans",sans-serif;fill:#173446}
+      .k {font-size:16px;font-weight:700;letter-spacing:2px;fill:#006d61}
+      .title {font-size:39px;font-weight:700;letter-spacing:-1px}
+      .heading {font-size:24px;font-weight:700}
+      .label {font-size:21px;font-weight:700}
+      .body {font-size:19px;fill:#355366}
+      .num {font-size:20px;font-weight:700;text-anchor:middle;fill:white}
+      .box {fill:white;stroke:#c3d4d9;stroke-width:1.5}
+      .line {fill:none;stroke:#537284;stroke-width:2.5;stroke-linejoin:round}
+      .flow {marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1160" height="1190" fill="#f4f8f9"/>
+  <text x="52" y="52" class="k">GPU INFERENCE OPTIMIZATION</text>
+  <text x="50" y="108" class="title">What limits inference performance?</text>
+
+  <rect class="box" x="50" y="148" width="1002" height="104" rx="15"/>
+  <circle cx="98" cy="199" r="23" fill="#173446"/>
+  <text x="98" y="206" class="num">1</text>
+  <text x="145" y="190" class="heading">Establish the baseline</text>
+  <text x="145" y="225" class="body">Verify the execution path, workload, quality requirements and measurement window.</text>
+  <path class="line flow" d="M551 252V282"/>
+
+  <rect x="50" y="286" width="1002" height="250" rx="15" fill="#e1eeef"/>
+  <circle cx="98" cy="326" r="23" fill="#006d61"/>
+  <text x="98" y="333" class="num">2</text>
+  <text x="145" y="334" class="heading">Start from the symptom</text>
+
+  <g transform="translate(71,366)">
+    <rect width="308" height="148" rx="11" fill="white"/>
+    <text x="20" y="36" class="label">GPU gaps</text>
+    <text x="20" y="72" class="body">Was work ready?</text>
+    <text x="20" y="100" class="body">Check prerequisites, queues</text>
+    <text x="20" y="128" class="body">and host submission.</text>
+  </g>
+  <g transform="translate(397,366)">
+    <rect width="308" height="148" rx="11" fill="white"/>
+    <text x="20" y="36" class="label">Busy GPU, little output</text>
+    <text x="20" y="72" class="body">What did each batch deliver?</text>
+    <text x="20" y="100" class="body">Check instruction issue and</text>
+    <text x="20" y="128" class="body">bytes per useful result.</text>
+  </g>
+  <g transform="translate(723,366)">
+    <rect width="308" height="148" rx="11" fill="white"/>
+    <text x="20" y="36" class="label">Slow responses</text>
+    <text x="20" y="72" class="body">Where did delays begin?</text>
+    <text x="20" y="100" class="body">Compare typical and slow</text>
+    <text x="20" y="128" class="body">requests at each handoff.</text>
+  </g>
+  <path class="line flow" d="M551 536V567"/>
+
+  <rect class="box" x="50" y="571" width="1002" height="104" rx="15"/>
+  <circle cx="98" cy="623" r="23" fill="#173446"/>
+  <text x="98" y="630" class="num">3</text>
+  <text x="145" y="613" class="heading">Estimate recoverable cost</text>
+  <text x="145" y="648" class="body">Trace dependencies. Count exposed time once and rank its impact on the goal.</text>
+  <path class="line flow" d="M551 675V706"/>
+
+  <rect class="box" x="50" y="710" width="1002" height="132" rx="15"/>
+  <circle cx="98" cy="776" r="23" fill="#173446"/>
+  <text x="98" y="783" class="num">4</text>
+  <text x="145" y="751" class="heading">Choose a direction</text>
+  <text x="145" y="788" class="body">Reuse valid work, remove waits, overlap independent tasks or improve kernels.</text>
+  <text x="145" y="817" class="body">Predict which measurement should change and why.</text>
+  <path class="line flow" d="M551 842V873"/>
+
+  <rect class="box" x="50" y="877" width="1002" height="104" rx="15"/>
+  <circle cx="98" cy="929" r="23" fill="#173446"/>
+  <text x="98" y="936" class="num">5</text>
+  <text x="145" y="919" class="heading">Test and verify</text>
+  <text x="145" y="954" class="body">Verify the changed path and its outputs. Compare matched, unprofiled runs.</text>
+  <path class="line flow" d="M551 981V1012"/>
+
+  <rect x="50" y="1016" width="1002" height="132" rx="15" fill="#15394a"/>
+  <circle cx="98" cy="1082" r="23" fill="#a2ebd7"/>
+  <text x="98" y="1089" class="num" style="fill:#15394a">6</text>
+  <text x="145" y="1057" class="heading" style="fill:white">Reassess</text>
+  <text x="145" y="1094" class="body" style="fill:#eaf5f5">Record what improved, what remains uncertain and how to reproduce the result.</text>
+  <text x="145" y="1123" class="body" style="fill:#eaf5f5">Finish at the agreed stopping point or investigate the next bottleneck.</text>
+  <path class="line flow" d="M1052 1082H1094V326H1057"/>
+  <rect x="1077" y="577" width="34" height="251" fill="#f4f8f9"/>
+  <text class="k" transform="translate(1100,702) rotate(-90)" text-anchor="middle">NEXT BOTTLENECK</text>
 </svg>
