@@ -1,11 +1,13 @@
 ---
 name: gpu-inference-optimization
-description: Diagnose and optimize GPU inference latency, throughput, concurrency, power and utilization from execution evidence. Applies to individual operators, model runtimes and serving pipelines across backends.
+description: Diagnose and optimize high-concurrency GPU inference at the runtime and serving layers. Use for batching, scheduling, CPU–GPU synchronization, data reuse, tail latency, throughput and hardware utilization.
 ---
 
-# GPU inference optimization
+# High-concurrency GPU inference optimization
 
-Maximize useful work under the user's performance, hardware and correctness constraints. Track hardware activity, execution efficiency and application results separately.
+Maximize useful completions under the user's latency, hardware and correctness constraints. Track hardware activity and application results separately.
+
+Use the backend's existing operators and automatic dispatch. Kernel selection, tuning, fusion and replacement are out of scope. Use device timings and counters to guide runtime decisions.
 
 ## 1. Establish the baseline
 
@@ -18,7 +20,7 @@ Check the matching hardware profile under `../gpu_parameters/` when available. C
 | Observation | First question |
 |---|---|
 | Low GPU utilization | Was useful work ready during the gaps? |
-| High utilization, low power | How often could active cores issue instructions? |
+| High utilization, low power | Are small batches repeating transfers or sharing too little work? |
 | High power, low throughput | How much execution produced usable output? |
 | Small batches | How many compatible requests were ready at dispatch? |
 | High latency | Which dependency delayed the result the user needed? |
@@ -33,15 +35,14 @@ Use `references/profiling-and-diagnosis.md` to trace the symptom and test compet
 
 Trace the path from input availability to result consumption. Who needs the result, by when, and what changed since the last invocation?
 
-For each wait, identify what ends it, which resources it holds and what could proceed independently. Count overlapping time once. Estimate required arithmetic, bytes moved and available parallelism. Rank changes by their likely effect on the agreed metric.
+For each wait, identify what ends it, which resources it holds and what could proceed independently. Count overlapping time once. Rank changes by the delay, redundant work or data movement they could remove under load.
 
 ## 4. Choose a direction
 
-- CPU–GPU synchronization, scheduling, batching and overlap — `references/runtime-scheduling-and-synchronization.md`
-- Feature reuse, KV caching, incremental metadata and transfers — `references/computation-and-data-reuse.md`
-- Kernel selection, fusion, memory access and graph replay — `references/gpu-kernels-and-operators.md`
+- **Ready work waits.** Trace admission, queues, CPU–GPU synchronization and completion. Check whether compatible requests can share a batch or independent tasks can overlap. See `references/runtime-scheduling-and-synchronization.md`.
+- **Work repeats.** Reuse valid features, KV state and metadata. Transfer only what changed. See `references/computation-and-data-reuse.md`.
 
-Reuse established implementations when their assumptions hold. Evaluate scheduling and operators together at the shapes the workload produces.
+If device execution remains dominant, report the measured capacity and remaining constraint under the current backend.
 
 ## 5. Test and verify
 

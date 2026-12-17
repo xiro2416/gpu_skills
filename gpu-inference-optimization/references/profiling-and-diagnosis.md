@@ -2,7 +2,7 @@
 
 ## Establish what runs
 
-Follow a representative input from the real entrypoint to the caller. Record the command, artifact and weights, precision, device placement, backend versions, warmup, cache state and effective settings. Check operator dispatch, graph coverage, fallbacks and conversions at observed shapes. Reuse an existing baseline when these match.
+Follow a representative request from the real entrypoint to the caller. Record the command, model, precision, device placement, backend, workers, queue limits, warmup and cache state. Verify actual batch membership and execution paths. Reuse an existing baseline when these match.
 
 Define a successful result and its timing boundary. Keep client pacing, arrival spread, input mix, deadlines and failure accounting fixed. In a closed loop, faster responses change how many requests arrive. Report offered and completed work over the same window.
 
@@ -14,8 +14,8 @@ Select actual median, tail and incomplete requests with comparable input lengths
 |---|---|
 | Input to eligibility | Required context, freshness, approval or playback dependency |
 | Eligible to submitted | CPU preparation, available slots, locking, queue age and transport |
-| Submitted to device start | Stream waits, prior kernels and copies |
-| Device start to finish | Kernel families, memory traffic, collectives and overlap |
+| Submitted to device start | Stream dependencies, prior batches and pending transfers |
+| Device start to finish | Batch duration, useful positions, collective waits and overlap |
 | Finished to consumed | Completion detection, worker wakeup, state commit and delivery |
 
 Use request timelines for latency and the saturated resource's service demand for throughput. Merge overlapping intervals per device. Intersect idle time with the periods when compatible work was ready. Summing stage percentiles cannot reconstruct a slow request.
@@ -24,12 +24,14 @@ Use request timelines for latency and the saturated resource's service demand fo
 
 ## Choose the measurement
 
-- Start with application events. Use a system trace such as Nsight Systems to locate host stalls, device gaps and stream dependencies. Use device sampling or focused Nsight Compute replay to explain busy intervals.
+- Start with application events. Use a system trace such as Nsight Systems to locate host stalls, device gaps and stream dependencies. Correlate busy intervals with batch width, accepted output and bytes per result.
 - Check clock drift, dropped records, counter support, scope and normalization. Compare instrumented and ordinary runs for observer effects. Keep intrusive profiling out of the score.
 - Divide board energy change by elapsed time or time-weight power samples. Report individual devices, total watts and the utilization aggregation method. Use busy intervals for diagnosis and the agreed full window for acceptance.
 - Check conditional ceilings. If a fixed final 5 s of a 60 s test averages 10% activity, the full time-weighted average can reach at most 92.5% with that ending.
 
 ## Interpret the result
+
+When concurrency rises, compare arrival and completion rates, queue age and per-client progress. Find the first queue that grows while downstream capacity is available. If all downstream resources stay busy, check batching efficiency, interference and the sustainable completion rate.
 
 Report quality, completed work meeting deadlines and latency with its sample count. Separate intentional silence, rejection, cancellation, timeout and work still in flight. For streaming, distinguish first usable output, interruptions, unplanned gaps and final consumption. Check per-client progress for starvation.
 

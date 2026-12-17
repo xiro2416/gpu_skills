@@ -28,7 +28,14 @@ When host scheduling trails the GPU, examine SGLang's overlap scheduling for way
 
 At dispatch, distinguish connected clients, compatible ready work, admission capacity, free execution slots, selected requests and physical graph width. Measure accepted output separately. A 16-position verification graph might carry five users, nine real queries and seven padding positions.
 
-When ready work exceeds capacity, inspect slot lifetimes and memory headroom. When every ready user participates, trace upstream handoffs and inspect safe prompt depth. Protect ongoing generation from long prefill visits. Bound any coalescing by actual deadlines.
+| Dispatch evidence | Runtime action |
+|---|---|
+| Ready requests wait for admission | Separate transport credits from execution slots. Check lease duration, retirement lag and memory headroom before raising limits. |
+| Free slots coexist with compatible queued requests | Check worker affinity, priority rules, batch barriers and whether one slow request blocks independent peers. |
+| Every eligible user participates in a small batch | Trace upstream readiness. Check whether more committed prompt positions can fit within delivery deadlines. |
+| Prefill delays ongoing generation | Bound work per visit and rotate among ready users. Track starvation, output gaps and time to first response. |
+
+Use continuous batching where the backend supports it. Admit ready requests and retire completed ones at safe iteration boundaries. Measure the extra wait and useful throughput of any coalescing policy.
 
 ## Verify overlap
 

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1160" height="1190" viewBox="0 0 1160 1190" role="img" aria-labelledby="title desc" lang="en">
-  <title id="title">GPU inference optimization</title>
+  <title id="title">High-concurrency GPU inference optimization</title>
   <desc id="desc">Establish the baseline. Start with device gaps, low useful throughput or slow responses. Estimate recoverable cost, select a change and verify its effect. Record the result and return to the observed symptoms when another bottleneck remains.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
@@ -19,8 +19,8 @@
     </style>
   </defs>
   <rect width="1160" height="1190" fill="#f4f8f9"/>
-  <text x="52" y="52" class="k">GPU INFERENCE OPTIMIZATION</text>
-  <text x="50" y="108" class="title">What limits inference performance?</text>
+  <text x="52" y="52" class="k">HIGH-CONCURRENCY GPU INFERENCE</text>
+  <text x="50" y="108" class="title">What limits performance under load?</text>
 
   <rect class="box" x="50" y="148" width="1002" height="104" rx="15"/>
   <circle cx="98" cy="199" r="23" fill="#173446"/>
@@ -45,7 +45,7 @@
     <rect width="308" height="148" rx="11" fill="white"/>
     <text x="20" y="36" class="label">Busy GPU, little output</text>
     <text x="20" y="72" class="body">What did each batch deliver?</text>
-    <text x="20" y="100" class="body">Check instruction issue and</text>
+    <text x="20" y="100" class="body">Check batch width and</text>
     <text x="20" y="128" class="body">bytes per useful result.</text>
   </g>
   <g transform="translate(723,366)">
@@ -68,7 +68,7 @@
   <circle cx="98" cy="776" r="23" fill="#173446"/>
   <text x="98" y="783" class="num">4</text>
   <text x="145" y="751" class="heading">Choose a direction</text>
-  <text x="145" y="788" class="body">Reuse valid work, remove waits, overlap independent tasks or improve kernels.</text>
+  <text x="145" y="788" class="body">Reuse work, reduce transfers, batch ready requests or overlap independent tasks.</text>
   <text x="145" y="817" class="body">Predict which measurement should change and why.</text>
   <path class="line flow" d="M551 842V873"/>
 
