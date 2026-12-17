@@ -11,8 +11,9 @@ Choose a guide under `gpu-inference-optimization/references/` based on the quest
 | Question | Guide |
 |---|---|
 | Where does performance degrade under load? | `profiling-and-diagnosis.md` |
-| Why is ready work waiting? | `runtime-scheduling-and-synchronization.md` |
-| Which computations and transfers can be reused? | `computation-and-data-reuse.md` |
+| Which requests can run together? | `runtime-and-scheduling.md` |
+| What delays the next device step or forces a batch rebuild? | `cpu-gpu-coordination.md` |
+| Which inputs and results can be reused? | `computation-and-data-reuse.md` |
 | Will an existing improvement help another deployment? | `optimization-transfer.md` |
 
 ## Hardware profiles
