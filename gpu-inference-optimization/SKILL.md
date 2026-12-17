@@ -9,9 +9,9 @@ Maximize useful work under the user's performance, hardware and correctness cons
 
 ## 1. Establish the baseline
 
-Recover prior findings and verify what actually runs. Keep the semantic reference, original performance and current best configuration distinct. Fix the workload, measurement window, success criteria and resource budget. Preserve functional behavior, numerical requirements and causal dependencies.
+Review prior findings. Keep the semantic reference, original performance and current best configuration distinct. Fix the workload, measurement window, success criteria and budget. Preserve required behavior, precision and dependencies.
 
-Check the matching hardware profile under `../gpu_parameters/` when available. See `references/framework-baseline.md` for execution path checks.
+Check the matching hardware profile under `../gpu_parameters/` when available. Confirm actual precision, shapes, cache behavior and fallback paths.
 
 ## 2. Start from the symptom
 
@@ -27,30 +27,30 @@ Check the matching hardware profile under `../gpu_parameters/` when available. S
 | Poor concurrency scaling | Which shared resource saturates first? |
 | Faster component, unchanged result | Was the saving hidden by overlap, rare or offset by a new wait? |
 
-Use `references/measurement-and-profiling.md` to test the explanation against actual requests.
+Use `references/profiling-and-diagnosis.md` to trace the symptom and test competing explanations.
 
 ## 3. Estimate recoverable cost
 
-Trace input availability, eligibility, preparation, submission, device execution, completion and consumption. Identify the consumer, the time it needs the result and what changed since the last invocation.
+Trace the path from input availability to result consumption. Who needs the result, by when, and what changed since the last invocation?
 
 For each wait, identify what ends it, which resources it holds and what could proceed independently. Count overlapping time once. Estimate required arithmetic, bytes moved and available parallelism. Rank changes by their likely effect on the agreed metric.
 
 ## 4. Choose a direction
 
-Use `references/optimization-strategies.md` to compare options. Read the relevant guide.
+- CPU–GPU synchronization, scheduling, batching and overlap — `references/runtime-scheduling-and-synchronization.md`
+- Feature reuse, KV caching, incremental metadata and transfers — `references/computation-and-data-reuse.md`
+- Kernel selection, fusion, memory access and graph replay — `references/gpu-kernels-and-operators.md`
 
-- Eliminate repeated computation and transfers with `references/computation-and-data-reuse.md`.
-- Remove unnecessary waits and increase useful parallelism with `references/runtime-and-concurrency.md`.
-- Improve the remaining device work with `references/gpu-execution-and-operators.md`.
-
-Reuse proven implementations when their assumptions hold. Evaluate scheduling and operators together at the shapes the workload produces.
+Reuse established implementations when their assumptions hold. Evaluate scheduling and operators together at the shapes the workload produces.
 
 ## 5. Test and verify
 
-Predict a measurable change and run the smallest experiment that can distinguish competing explanations. Verify that the new path ran and produced the required outputs and state transitions. Compare matched, unprofiled runs against the current best. Check completions, tail latency, quality and resource use together.
+Predict a measurable change and run the smallest informative experiment. Check path coverage, outputs and state transitions. Group compatible changes. Isolate individual effects when attribution matters.
+
+Compare matched, unprofiled application runs against the current best. Keep pacing and required work fixed. Confirm joint targets in the same runs, including quality, completion, tail latency and resource use.
 
 ## 6. Reassess
 
-Keep reproducible improvements and a rollback path. When results diverge from the prediction, check coverage, overhead and the next bottleneck. Record the decision and remaining uncertainty. Follow the agreed budget and deployment instructions.
+Keep reproducible gains and a rollback path. Separate component and application results. Investigate missing coverage, added overhead or a shifted bottleneck.
 
-See `references/experimental-methodology.md` for experiment design and `FLOWCHART.svg` for the decision loop.
+Record the best configuration, reproduction command, evidence and open questions. Keep trial history separate. Follow the agreed budget, stopping conditions and deployment instructions. See `FLOWCHART.svg` for the decision loop.
