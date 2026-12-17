@@ -1,6 +1,6 @@
 ---
 name: gpu-inference-optimization
-description: Diagnose and optimize high-concurrency GPU inference at the runtime and serving layers. Use for batching, scheduling, CPU–GPU synchronization, data reuse, tail latency, throughput and hardware utilization.
+description: Diagnose and optimize high-concurrency GPU inference runtimes. Use for batching, scheduling, CPU–GPU synchronization, data reuse, latency, throughput, hardware utilization and transferring runtime optimizations across deployments.
 ---
 
 # High-concurrency GPU inference optimization
@@ -14,6 +14,8 @@ Use the backend's existing operators and automatic dispatch. Kernel selection, t
 Review prior findings. Keep the semantic reference, original performance and current best configuration distinct. Fix the workload, measurement window, success criteria and budget. Preserve required behavior, precision and dependencies.
 
 Check the matching hardware profile under `../gpu_parameters/` when available. Confirm actual precision, shapes, cache behavior and fallback paths.
+
+When transferring an optimization, check whether the target has the same bottleneck and which assumptions still hold. See `references/optimization-transfer.md`.
 
 ## 2. Start from the symptom
 
